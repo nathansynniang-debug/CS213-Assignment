@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator with History</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI';
+            background: lightblue;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 2em;
+        }
+
+        .display {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            min-height: 80px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .current-operation {
+            font-size: 2em;
+            color: #333;
+            word-wrap: break-word;
+            word-break: break-all;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 20px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .number {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .operator {
+            background: #667eea;
+            color: white;
+        }
+
+        .equals {
+            background: #764ba2;
+            color: white;
+            grid-column: span 2;
+        }
+
+        .clear {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .history-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: green;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+
+        .history-toggle span {
+            font-weight: 600;
+        }
+
+        .arrow {
+            font-size: 1.2em;
+        }
+
+        .history-box {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-item {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 3px solid #667eea;
+            font-size: 0.9em;
+        }
+
+        .history-empty {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+        }
+
+        .clear-history {
+            background: #e74c3c;
+            color: white;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Calculator</h1>
+        
+        <div class="display">
+            <div class="current-operation" id="currentOperation">0</div>
+        </div>
+
+        <div class="buttons">
+            <button class="clear" onclick="clearDisplay()">C</button>
+            <button class="operator" onclick="appendOperator('/')">/</button>
+            <button class="operator" onclick="appendOperator('*')">×</button>
+            <button class="operator" onclick="deleteDigit()">⌫</button>
+            
+            <button class="number" onclick="appendNumber('7')">7</button>
+            <button class="number" onclick="appendNumber('8')">8</button>
+            <button class="number" onclick="appendNumber('9')">9</button>
+            <button class="operator" onclick="appendOperator('-')">-</button>
+            
+            <button class="number" onclick="appendNumber('4')">4</button>
+            <button class="number" onclick="appendNumber('5')">5</button>
+            <button class="number" onclick="appendNumber('6')">6</button>
+            <button class="operator" onclick="appendOperator('+')">+</button>
+            
+            <button class="number" onclick="appendNumber('1')">1</button>
+            <button class="number" onclick="appendNumber('2')">2</button>
+            <button class="number" onclick="appendNumber('3')">3</button>
+            <button class="equals" onclick="calculate()">=</button>
+            
+            <button class="number" onclick="appendNumber('0')" style="grid-column: span 2;">0</button>
+            <button class="number" onclick="appendNumber('.')">.</button>
+        </div>
+
+        <div class="history-toggle" onclick="toggleHistory()">
+            <span>History</span>
+            <span class="arrow" id="arrow">▼</span>
+        </div>
+
+        <div class="history-box" id="historyBox"></div>
+    </div>
+
+    <script>
+        let currentOperation = '0';
+
+        function updateDisplay() {
+            document.getElementById('currentOperation').textContent = currentOperation;
+        }
+
+        function appendNumber(number) {
+            if (currentOperation === '0') {
+                currentOperation = number;
+            } else {
+                currentOperation +=  number;
+            }
+            updateDisplay();
+        }
+
+        function appendOperator(op) {
+            currentOperation += op;
+            updateDisplay();
+        }
+
+        function calculate() {
+            try {
+                const expression = currentOperation.replace(/×/g, '*').replace(/÷/g, '/');
+                const result = eval(expression);
+                
+                const calculation = `${currentOperation} = ${result}`;
+                saveToHistory(calculation);
+                
+                currentOperation = result.toString();
+                updateDisplay();
+                loadHistory();
+            } catch (error) {
+                currentOperation = 'Error';
+                updateDisplay();
+            }
+        }
+
+        function clearDisplay() {
+            currentOperation = '0';
+            updateDisplay();
+        }
+
+        function deleteDigit() {
+            if (currentOperation.length === 1) {
+                currentOperation = '0';
+            } else {
+                currentOperation = currentOperation.slice(0, -1);
+            }
+            updateDisplay();
+        }
+
+        function saveToHistory(calculation) {
+            const timestamp = Date.now();
+            localStorage.setItem(`calc_${timestamp}`, calculation);
+        }
+
+        function loadHistory() {
+            const historyBox = document.getElementById('historyBox');
+            const keys = Object.keys(localStorage)
+                .filter(key => key.startsWith('calc_'))
+                .sort((a, b) => {
+                    const timeA = parseInt(a.split('_')[1]);
+                    const timeB = parseInt(b.split('_')[1]);
+                    return timeB - timeA;
+                });
+
+            if (keys.length === 0) {
+                historyBox.innerHTML = '<div class="history-empty">No calculations yet</div>';
+                return;
+            }
+
+            historyBox.innerHTML = keys.map(key => {
+                const calculation = localStorage.getItem(key);
+                return `<div class="history-item">${calculation}</div>`;
+            }).join('');
+
+            historyBox.innerHTML += '<div class="clear-history" onclick="clearHistory()">Clear History</div>';
+        }
+
+        function toggleHistory() {
+            const historyBox = document.getElementById('historyBox');
+            const arrow = document.getElementById('arrow');
+            
+            if (historyBox.style.display === 'flex') {
+                historyBox.style.display = 'none';
+                arrow.textContent = '▼';
+            } else {
+                historyBox.style.display = 'flex';
+                arrow.textContent = '▲';
+                loadHistory();
+            }
+        }
+
+        function clearHistory() {
+            const keys = Object.keys(localStorage).filter(key => key.startsWith('calc_'));
+            keys.forEach(key => localStorage.removeItem(key));
+            loadHistory();
+        }
+
+        
+        updateDisplay();
+        loadHistory();
+    </script>
+</body>
+</html>
